@@ -7,19 +7,42 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
     "./sql": "./sql/mcp-audit.sql"
   },
-  "bin": { "mcp-audit-chain": "./bin/mcp-audit-chain.js" },
-  "files": ["dist", "sql", "bin", "NOTICE"],
-  "engines": { "node": ">=20" },
+  "bin": {
+    "mcp-audit-chain": "bin/mcp-audit-chain.js"
+  },
+  "files": [
+    "dist",
+    "sql",
+    "bin",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "tsc -p .",
     "prepare": "tsc -p .",
     "test": "tsc -p . && node --test test/*.test.js"
   },
-  "keywords": ["mcp", "model-context-protocol", "audit", "audit-log", "hash-chain", "tamper-evident", "postgres"],
-  "repository": { "type": "git", "url": "git+https://github.com/cunicopia-dev/mcp-audit-chain.git" },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "audit",
+    "audit-log",
+    "hash-chain",
+    "tamper-evident",
+    "postgres"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cunicopia-dev/mcp-audit-chain.git"
+  },
   "homepage": "https://github.com/cunicopia-dev/mcp-audit-chain#readme",
   "devDependencies": {
     "@types/node": "^22.0.0",
