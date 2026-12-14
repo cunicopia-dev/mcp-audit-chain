@@ -1,0 +1,339 @@
+{
+  "title": "mcp-audit-chain",
+  "theme": "enterprise",
+  "size": "1920x1080",
+  "pages": [
+    {
+      "title": "Every tool call is on the record before it runs",
+      "subtitle": "mcp-audit-chain is a tamper-evident log for MCP servers: who asked an agent to do what, in a form nobody can quietly change.",
+      "component": {
+        "type": "pillars",
+        "items": [
+          {
+            "id": "first",
+            "title": "No record, no call",
+            "text": "The call is written before the tool runs. If the log is down, the call is refused.",
+            "points": [
+              "A call row before, a result row after",
+              "Refused calls get a row too"
+            ],
+            "stat": "0",
+            "stat_label": "tool calls run without a record"
+          },
+          {
+            "id": "evident",
+            "title": "Tampering shows",
+            "text": "Each row carries the hash of the one before it. Change or delete a row and the chain breaks there.",
+            "points": [
+              "One command finds the break",
+              "Any language can check it"
+            ],
+            "stat": "SHA-256",
+            "stat_label": "links every row to the last"
+          },
+          {
+            "id": "stores",
+            "title": "Use the store you have",
+            "text": "The chain is computed in the library, so every store writes the same rows and hashes.",
+            "points": [
+              "Postgres, SQLite, a plain file, memory",
+              "Rows move between stores and still verify"
+            ],
+            "stat": "4",
+            "stat_label": "stores, one format"
+          },
+          {
+            "id": "anchor",
+            "title": "Proof that leaves the box",
+            "text": "Copy the chain's head somewhere the database can't write. A rewritten history no longer matches.",
+            "points": [
+              "Git and file anchors built in",
+              "Or write your own in one function"
+            ],
+            "stat": "1",
+            "stat_label": "command to anchor, one to verify"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Five small parts make the guarantee",
+      "subtitle": "Each promise on the last page comes from one piece you can read in an afternoon.",
+      "component": {
+        "type": "capabilities",
+        "left": "What it does",
+        "right": "What makes it work",
+        "rows": [
+          {
+            "id": "record",
+            "title": "Record every call",
+            "text": "One line wraps every tool on an MCP server, including tools added later.",
+            "systems": [
+              {
+                "icon": "aws.gen.toolkit",
+                "label": "auditTools()"
+              },
+              {
+                "icon": "aws.gen.sdk",
+                "label": "Auditor.run()"
+              },
+              {
+                "icon": "aws.gen.logs",
+                "label": "Call and result rows"
+              }
+            ]
+          },
+          {
+            "id": "redact",
+            "title": "Keep secrets out",
+            "text": "Logs what was asked, never a token or a password.",
+            "systems": [
+              {
+                "icon": "aws.gen.shield",
+                "label": "summarizeArgs()"
+              },
+              {
+                "icon": "aws.gen.document",
+                "label": "Per-tool summaries"
+              }
+            ]
+          },
+          {
+            "id": "link",
+            "title": "Link every row",
+            "text": "Same bytes in every store, so any copy can be checked anywhere.",
+            "systems": [
+              {
+                "icon": "aws.gen.json-script",
+                "label": "RFC 8785 JSON"
+              },
+              {
+                "icon": "aws.gen.ssl-padlock",
+                "label": "SHA-256 link"
+              },
+              {
+                "icon": "aws.gen.database",
+                "label": "Locked append"
+              }
+            ]
+          },
+          {
+            "id": "verify",
+            "title": "Find tampering",
+            "text": "Names the first row that was edited, deleted or moved.",
+            "systems": [
+              {
+                "icon": "aws.gen.magnifying-glass",
+                "label": "verifyRows()"
+              },
+              {
+                "icon": "aws.gen.source-code",
+                "label": "CLI verify"
+              }
+            ]
+          },
+          {
+            "id": "anchor",
+            "title": "Catch a rewrite",
+            "text": "A fully recomputed chain no longer matches its anchors.",
+            "systems": [
+              {
+                "icon": "aws.gen.git-repository",
+                "label": "Git anchor"
+              },
+              {
+                "icon": "aws.gen.folder",
+                "label": "File anchor"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "The log sits between the request and the tool",
+      "subtitle": "A library inside your MCP server. The store is yours; the anchors live somewhere it can't write.",
+      "component": {
+        "type": "architecture",
+        "direction": "right",
+        "groups": [
+          {
+            "id": "server",
+            "kind": "generic",
+            "label": "Your MCP server",
+            "children": [
+              "mcp",
+              "wrap",
+              "tool"
+            ]
+          },
+          {
+            "id": "lib",
+            "kind": "generic",
+            "label": "mcp-audit-chain",
+            "children": [
+              "auditor",
+              "chain"
+            ]
+          },
+          {
+            "id": "stores",
+            "kind": "generic",
+            "label": "One store",
+            "children": [
+              "pg",
+              "sqlite",
+              "file"
+            ]
+          },
+          {
+            "id": "outside",
+            "kind": "external",
+            "label": "Off the store's host",
+            "children": [
+              "git",
+              "verify"
+            ]
+          }
+        ],
+        "nodes": [
+          {
+            "id": "client",
+            "icon": "aws.gen.users",
+            "label": "AI client",
+            "sublabel": "Claude, ChatGPT"
+          },
+          {
+            "id": "mcp",
+            "icon": "aws.gen.server",
+            "label": "McpServer"
+          },
+          {
+            "id": "wrap",
+            "icon": "aws.gen.toolkit",
+            "label": "auditTools"
+          },
+          {
+            "id": "tool",
+            "icon": "aws.gen.gear",
+            "label": "Tool handler"
+          },
+          {
+            "id": "auditor",
+            "icon": "aws.gen.sdk",
+            "label": "Auditor",
+            "sublabel": "redacts arguments"
+          },
+          {
+            "id": "chain",
+            "icon": "aws.gen.ssl-padlock",
+            "label": "Hash link",
+            "sublabel": "SHA-256 over JCS"
+          },
+          {
+            "id": "pg",
+            "icon": "aws.gen.database",
+            "label": "Postgres",
+            "sublabel": "many hosts"
+          },
+          {
+            "id": "sqlite",
+            "icon": "aws.gen.disk",
+            "label": "SQLite",
+            "sublabel": "one host"
+          },
+          {
+            "id": "file",
+            "icon": "aws.gen.document",
+            "label": "JSONL file",
+            "sublabel": "no dependencies"
+          },
+          {
+            "id": "git",
+            "icon": "aws.gen.git-repository",
+            "label": "Anchors",
+            "sublabel": "git or WORM file"
+          },
+          {
+            "id": "verify",
+            "icon": "aws.gen.magnifying-glass",
+            "label": "verify",
+            "sublabel": "CLI or code"
+          }
+        ],
+        "edges": [
+          [
+            "client",
+            "mcp"
+          ],
+          [
+            "mcp",
+            "wrap"
+          ],
+          [
+            "wrap",
+            "auditor"
+          ],
+          [
+            "wrap",
+            "tool"
+          ],
+          [
+            "auditor",
+            "chain"
+          ],
+          [
+            "chain",
+            "pg"
+          ],
+          [
+            "chain",
+            "sqlite"
+          ],
+          [
+            "chain",
+            "file"
+          ],
+          {
+            "from": "pg",
+            "to": "git",
+            "label": "head",
+            "style": "dashed"
+          },
+          {
+            "from": "pg",
+            "to": "verify",
+            "style": "dashed"
+          },
+          {
+            "from": "git",
+            "to": "verify",
+            "style": "dashed"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "text": "An AI client calls a tool on your server.",
+          "at": "client>mcp"
+        },
+        {
+          "text": "auditTools hands the call to the Auditor, which redacts the arguments.",
+          "at": "auditor"
+        },
+        {
+          "text": "The row is linked to the last one by hash and appended under a lock.",
+          "at": "chain"
+        },
+        {
+          "text": "Only once that write succeeds does the tool run. Its result is logged the same way.",
+          "at": "wrap>tool"
+        },
+        {
+          "text": "On a schedule, the chain's head is copied off the box. verify checks the chain against it.",
+          "at": "git"
+        }
+      ]
+    }
+  ]
+}
