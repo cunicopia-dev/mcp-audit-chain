@@ -1,7 +1,7 @@
 {
   "name": "mcp-audit-chain",
-  "version": "0.1.0",
-  "description": "Tamper-evident audit log for MCP tool calls: record before the call runs, hash-chained and append-only in Postgres.",
+  "version": "0.2.0",
+  "description": "Tamper-evident audit log for MCP tool calls: recorded before the call runs, hash-chained (RFC 8785 + SHA-256), in Postgres, SQLite or a JSONL file.",
   "license": "Apache-2.0",
   "type": "module",
   "main": "./dist/index.js",
@@ -20,10 +20,11 @@
     "dist",
     "sql",
     "bin",
-    "NOTICE"
+    "NOTICE",
+    "CHANGELOG.md"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   },
   "scripts": {
     "build": "tsc -p .",
@@ -37,17 +38,30 @@
     "audit-log",
     "hash-chain",
     "tamper-evident",
-    "postgres"
+    "postgres",
+    "sqlite",
+    "jsonl",
+    "rfc8785"
   ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/cunicopia-dev/mcp-audit-chain.git"
   },
   "homepage": "https://github.com/cunicopia-dev/mcp-audit-chain#readme",
+  "peerDependencies": {
+    "pg": "^8.11.0"
+  },
+  "peerDependenciesMeta": {
+    "pg": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.11.0",
     "pg": "^8.13.0",
-    "typescript": "^5.6.0"
+    "typescript": "^5.6.0",
+    "zod": "^4.6.7"
   }
 }

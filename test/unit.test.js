@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Auditor, AuditUnavailableError, memorySink, summarizeArgs, fingerprint, migrationSql } from '../dist/index.js'
+import { createHash } from 'node:crypto'
+import { Auditor, AuditUnavailableError, memorySink, summarizeArgs, fingerprint, migrationSql, canonicalize, chainRow, hashRow, GENESIS } from '../dist/index.js'
 
 const info = { caller: 'claude · ada', tool: 'create_card', scope: 'write', args: { title: 'x' } }
 
@@ -70,4 +71,36 @@ test('a per-tool summary replaces the default', () => {
 
 test('the migration ships with the package', () => {
   assert.match(migrationSql(), /CREATE TABLE IF NOT EXISTS mcp_audit\.log/)
+})
+
+test('an Auditor needs a store or a sink', () => {
+  assert.throws(() => new Auditor({}), /store or a sink/)
+})
+
+test('JCS matches the RFC 8785 examples', () => {
+  // The example in RFC 8785, section 3.2.2.
+  const input = JSON.parse('{"numbers":[333333333.33333329,1E30,4.50,2e-3,0.000000000000000000000000001],' +
+    '"string":"\\u20ac$\\u000F\\u000aA\'\\u0042\\u0022\\u005c\\\\\\"\\/","literals":[null,true,false]}')
+  assert.equal(canonicalize(input),
+    '{"literals":[null,true,false],"numbers":[333333333.3333333,1e+30,4.5,0.002,1e-27],"string":"€$\\u000f\\nA\'B\\"\\\\\\\\\\"/"}')
+  // Keys sort by UTF-16 code units, not by code point or locale.
+  assert.equal(canonicalize({ '\u{1F600}': 1, '\uFB33': 2, 'a': 3, 'B': 4 }), '{"B":4,"a":3,"\u{1F600}":1,"\uFB33":2}')
+  assert.equal(canonicalize({ a: undefined, b: [undefined] }), '{"b":[null]}')
+  assert.throws(() => canonicalize({ n: NaN }), /not a JSON number/)
+  assert.throws(() => canonicalize({ n: 1n }), /bigint/)
+})
+
+test('the row hash is sha256(prev_hash + JCS(row without its hashes)), pinned', () => {
+  const r = chainRow({ call_id: 'A0000000-0000-4000-8000-000000000000', phase: 'call', caller: 'c', tool: 't',
+    args: { z: 1, a: [true, null] }, scope: undefined, error: null }, null, 1, new Date('2026-01-01T00:00:00Z'))
+  assert.equal(r.prev_hash, GENESIS)
+  assert.equal(r.call_id, 'a0000000-0000-4000-8000-000000000000')
+  assert.equal('scope' in r || 'error' in r, false)
+  const text = GENESIS + '{"args":{"a":[true,null],"z":1},"call_id":"a0000000-0000-4000-8000-000000000000","caller":"c",' +
+    '"id":1,"phase":"call","tool":"t","ts":"2026-01-01T00:00:00.000Z","v":1}'
+  assert.equal(r.row_hash, createHash('sha256').update(text).digest('hex'))
+  assert.equal(hashRow(r), r.row_hash)
+  // A lone surrogate is stored as U+FFFD, so it is hashed that way.
+  assert.equal(chainRow({ call_id: 'x', phase: 'call', caller: '\uD800', tool: 't' }, null, 1).caller, '\uFFFD')
+  assert.throws(() => chainRow({ call_id: 'x', phase: 'call', caller: 'c', tool: 't' }, r, 1), /does not follow/)
 })
