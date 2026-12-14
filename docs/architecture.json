@@ -4,336 +4,952 @@
   "size": "1920x1080",
   "pages": [
     {
-      "title": "Every tool call is on the record before it runs",
-      "subtitle": "mcp-audit-chain is a tamper-evident log for MCP servers: who asked an agent to do what, in a form nobody can quietly change.",
+      "title": "Change one row and the log points straight at it",
+      "subtitle": "mcp-audit-chain records every MCP tool call in a hash-chained log.",
       "component": {
-        "type": "pillars",
-        "items": [
+        "type": "canvas",
+        "shapes": [
           {
-            "id": "first",
-            "title": "No record, no call",
-            "text": "The call is written before the tool runs. If the log is down, the call is refused.",
-            "points": [
-              "A call row before, a result row after",
-              "Refused calls get a row too"
+            "kind": "rect",
+            "id": "r3",
+            "at": [
+              0.6,
+              2.2,
+              3.0,
+              3.6
             ],
-            "stat": "0",
-            "stat_label": "tool calls run without a record"
+            "fill": "soft",
+            "stroke": "rule",
+            "stroke_width": 1.5,
+            "radius": 6
           },
           {
-            "id": "evident",
-            "title": "Tampering shows",
-            "text": "Each row carries the hash of the one before it. Change or delete a row and the chain breaks there.",
-            "points": [
-              "One command finds the break",
-              "Any language can check it"
+            "kind": "text",
+            "at": [
+              0.8999999999999999,
+              2.5,
+              2.4
             ],
-            "stat": "SHA-256",
-            "stat_label": "links every row to the last"
+            "text": "row 3",
+            "size": "caption",
+            "color": "muted",
+            "bold": true
           },
           {
-            "id": "stores",
-            "title": "Use the store you have",
-            "text": "The chain is computed in the library, so every store writes the same rows and hashes.",
-            "points": [
-              "Postgres, SQLite, a plain file, memory",
-              "Rows move between stores and still verify"
+            "kind": "text",
+            "at": [
+              0.8999999999999999,
+              3.1500000000000004,
+              2.4
             ],
-            "stat": "4",
-            "stat_label": "stores, one format"
+            "text": "read_calendar",
+            "size": "body",
+            "color": "title",
+            "bold": true
           },
           {
-            "id": "anchor",
-            "title": "Proof that leaves the box",
-            "text": "Copy the chain's head somewhere the database can't write. A rewritten history no longer matches.",
-            "points": [
-              "Git and file anchors built in",
-              "Or write your own in one function"
+            "kind": "text",
+            "at": [
+              0.8999999999999999,
+              3.8000000000000003,
+              2.4
             ],
-            "stat": "1",
-            "stat_label": "command to anchor, one to verify"
+            "text": "call",
+            "size": "caption",
+            "color": "muted"
+          },
+          {
+            "kind": "text",
+            "at": [
+              0.8999999999999999,
+              4.7,
+              2.4
+            ],
+            "text": "#3c610e2d",
+            "size": "caption",
+            "color": "accent",
+            "bold": true
+          },
+          {
+            "kind": "rect",
+            "id": "r4",
+            "at": [
+              4.5,
+              2.2,
+              3.0,
+              3.6
+            ],
+            "fill": "soft",
+            "stroke": "rule",
+            "stroke_width": 1.5,
+            "radius": 6
+          },
+          {
+            "kind": "text",
+            "at": [
+              4.8,
+              2.5,
+              2.4
+            ],
+            "text": "row 4",
+            "size": "caption",
+            "color": "muted",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              4.8,
+              3.1500000000000004,
+              2.4
+            ],
+            "text": "read_calendar",
+            "size": "body",
+            "color": "title",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              4.8,
+              3.8000000000000003,
+              2.4
+            ],
+            "text": "result",
+            "size": "caption",
+            "color": "muted"
+          },
+          {
+            "kind": "text",
+            "at": [
+              4.8,
+              4.7,
+              2.4
+            ],
+            "text": "#ac306b7f",
+            "size": "caption",
+            "color": "accent",
+            "bold": true
+          },
+          {
+            "kind": "line",
+            "from": [
+              3.65,
+              4.0
+            ],
+            "to": [
+              4.45,
+              4.0
+            ],
+            "color": "edge",
+            "width": 2
+          },
+          {
+            "kind": "rect",
+            "id": "r5",
+            "at": [
+              8.4,
+              2.2,
+              3.0,
+              3.6
+            ],
+            "fill": "soft",
+            "stroke": "rule",
+            "stroke_width": 1.5,
+            "radius": 6
+          },
+          {
+            "kind": "text",
+            "at": [
+              8.700000000000001,
+              2.5,
+              2.4
+            ],
+            "text": "row 5",
+            "size": "caption",
+            "color": "muted",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              8.700000000000001,
+              3.1500000000000004,
+              2.4
+            ],
+            "text": "create_card",
+            "size": "body",
+            "color": "title",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              8.700000000000001,
+              3.8000000000000003,
+              2.4
+            ],
+            "text": "call",
+            "size": "caption",
+            "color": "muted"
+          },
+          {
+            "kind": "text",
+            "at": [
+              8.700000000000001,
+              4.7,
+              2.4
+            ],
+            "text": "#c4a0e436",
+            "size": "caption",
+            "color": "accent",
+            "bold": true
+          },
+          {
+            "kind": "line",
+            "from": [
+              7.55,
+              4.0
+            ],
+            "to": [
+              8.35,
+              4.0
+            ],
+            "color": "edge",
+            "width": 2
+          },
+          {
+            "kind": "rect",
+            "id": "r6",
+            "at": [
+              12.299999999999999,
+              2.2,
+              3.0,
+              3.6
+            ],
+            "fill": "soft",
+            "stroke": "rule",
+            "stroke_width": 1.5,
+            "radius": 6
+          },
+          {
+            "kind": "text",
+            "at": [
+              12.6,
+              2.5,
+              2.4
+            ],
+            "text": "row 6",
+            "size": "caption",
+            "color": "muted",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              12.6,
+              3.1500000000000004,
+              2.4
+            ],
+            "text": "create_card",
+            "size": "body",
+            "color": "title",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              12.6,
+              3.8000000000000003,
+              2.4
+            ],
+            "text": "result",
+            "size": "caption",
+            "color": "muted"
+          },
+          {
+            "kind": "text",
+            "at": [
+              12.6,
+              4.7,
+              2.4
+            ],
+            "text": "#0beace86",
+            "size": "caption",
+            "color": "accent",
+            "bold": true
+          },
+          {
+            "kind": "line",
+            "from": [
+              11.45,
+              4.0
+            ],
+            "to": [
+              12.249999999999998,
+              4.0
+            ],
+            "color": "edge",
+            "width": 2
+          },
+          {
+            "kind": "rect",
+            "id": "r7",
+            "at": [
+              16.2,
+              2.2,
+              3.0,
+              3.6
+            ],
+            "fill": "#FBEAE8",
+            "stroke": "#C0392B",
+            "stroke_width": 3,
+            "radius": 6
+          },
+          {
+            "kind": "text",
+            "at": [
+              16.5,
+              2.5,
+              2.4
+            ],
+            "text": "row 7",
+            "size": "caption",
+            "color": "#C0392B",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              16.5,
+              3.1500000000000004,
+              2.4
+            ],
+            "text": "send_email",
+            "size": "body",
+            "color": "title",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              16.5,
+              3.8000000000000003,
+              2.4
+            ],
+            "text": "call",
+            "size": "caption",
+            "color": "muted"
+          },
+          {
+            "kind": "text",
+            "at": [
+              16.5,
+              4.7,
+              2.4
+            ],
+            "text": "#138213e7",
+            "size": "caption",
+            "color": "#C0392B",
+            "bold": true
+          },
+          {
+            "kind": "line",
+            "from": [
+              15.35,
+              4.0
+            ],
+            "to": [
+              16.15,
+              4.0
+            ],
+            "color": "#C0392B",
+            "width": 3
+          },
+          {
+            "kind": "rect",
+            "id": "r8",
+            "at": [
+              20.1,
+              2.2,
+              3.0,
+              3.6
+            ],
+            "fill": "soft",
+            "stroke": "rule",
+            "stroke_width": 1.5,
+            "radius": 6
+          },
+          {
+            "kind": "text",
+            "at": [
+              20.400000000000002,
+              2.5,
+              2.4
+            ],
+            "text": "row 8",
+            "size": "caption",
+            "color": "muted",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              20.400000000000002,
+              3.1500000000000004,
+              2.4
+            ],
+            "text": "send_email",
+            "size": "body",
+            "color": "title",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              20.400000000000002,
+              3.8000000000000003,
+              2.4
+            ],
+            "text": "result",
+            "size": "caption",
+            "color": "muted"
+          },
+          {
+            "kind": "text",
+            "at": [
+              20.400000000000002,
+              4.7,
+              2.4
+            ],
+            "text": "#f0c4bdd8",
+            "size": "caption",
+            "color": "accent",
+            "bold": true
+          },
+          {
+            "kind": "line",
+            "from": [
+              19.250000000000004,
+              4.0
+            ],
+            "to": [
+              20.05,
+              4.0
+            ],
+            "color": "edge",
+            "width": 2
+          },
+          {
+            "kind": "text",
+            "at": [
+              14.7,
+              1.5000000000000002,
+              6.0
+            ],
+            "text": "edited after the fact",
+            "size": "caption",
+            "color": "#C0392B",
+            "bold": true,
+            "align": "center"
+          },
+          {
+            "kind": "text",
+            "at": [
+              0.6,
+              7.0,
+              15
+            ],
+            "text": "Each row carries the hash of the one before it.",
+            "size": "heading",
+            "color": "title",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              0.6,
+              8.2,
+              15
+            ],
+            "text": "Rewrite what an agent did, and the row no longer matches its own hash. One command says which row.",
+            "size": "body",
+            "color": "muted"
+          },
+          {
+            "kind": "rect",
+            "at": [
+              16.2,
+              7.0,
+              7.3,
+              2.4
+            ],
+            "fill": "#16213A",
+            "radius": 6
+          },
+          {
+            "kind": "text",
+            "at": [
+              16.6,
+              7.35,
+              6.6
+            ],
+            "text": "$ mcp-audit-chain verify",
+            "size": "caption",
+            "color": "#AEB8C7"
+          },
+          {
+            "kind": "text",
+            "at": [
+              16.6,
+              8.15,
+              6.6
+            ],
+            "text": "row 7: row content does not match its hash",
+            "size": "caption",
+            "color": "#FF8A7A",
+            "bold": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              0.6,
+              11.2,
+              23
+            ],
+            "size": "small",
+            "color": "muted",
+            "text": "Rows 3 to 8 of a real chain written by Auditor.run(); hashes are the first 8 hex digits of SHA-256."
           }
         ]
       }
     },
     {
-      "title": "Five small parts make the guarantee",
-      "subtitle": "Each promise on the last page comes from one piece you can read in an afternoon.",
+      "title": "No record, no call",
+      "subtitle": "The log is written before the tool runs. If it can't be, the agent gets a refusal, not an unrecorded action.",
       "component": {
-        "type": "capabilities",
-        "left": "What it does",
-        "right": "What makes it work",
-        "rows": [
+        "type": "canvas",
+        "shapes": [
           {
-            "id": "record",
-            "title": "Record every call",
-            "text": "One line wraps every tool on an MCP server, including tools added later.",
-            "systems": [
-              {
-                "icon": "aws.gen.toolkit",
-                "label": "auditTools()"
-              },
-              {
-                "icon": "aws.gen.sdk",
-                "label": "Auditor.run()"
-              },
-              {
-                "icon": "aws.gen.logs",
-                "label": "Call and result rows"
-              }
-            ]
+            "kind": "icon",
+            "id": "in1.8",
+            "at": [
+              0.9,
+              1.9000000000000001
+            ],
+            "icon": "aws.gen.chat",
+            "size": 72,
+            "label": "Agent: send_email"
           },
           {
-            "id": "redact",
-            "title": "Keep secrets out",
-            "text": "Logs what was asked, never a token or a password.",
-            "systems": [
-              {
-                "icon": "aws.gen.shield",
-                "label": "summarizeArgs()"
-              },
-              {
-                "icon": "aws.gen.document",
-                "label": "Per-tool summaries"
-              }
-            ]
+            "kind": "rect",
+            "id": "g1.8",
+            "at": [
+              6.5,
+              1.5,
+              6.5,
+              2.4
+            ],
+            "fill": "soft",
+            "stroke": "rule",
+            "dashed": false,
+            "radius": 6,
+            "text": "Row 7 written",
+            "subtext": "who asked, which tool, what for",
+            "size": "heading",
+            "color": "title"
           },
           {
-            "id": "link",
-            "title": "Link every row",
-            "text": "Same bytes in every store, so any copy can be checked anywhere.",
-            "systems": [
-              {
-                "icon": "aws.gen.json-script",
-                "label": "RFC 8785 JSON"
-              },
-              {
-                "icon": "aws.gen.ssl-padlock",
-                "label": "SHA-256 link"
-              },
-              {
-                "icon": "aws.gen.database",
-                "label": "Locked append"
-              }
-            ]
+            "kind": "rect",
+            "id": "o1.8",
+            "at": [
+              16.5,
+              1.5,
+              7,
+              2.4
+            ],
+            "fill": "white",
+            "stroke": "title",
+            "stroke_width": 2.5,
+            "radius": 6,
+            "text": "Email sent",
+            "subtext": "then row 8: outcome, time, size",
+            "size": "heading",
+            "color": "title"
           },
           {
-            "id": "verify",
-            "title": "Find tampering",
-            "text": "Names the first row that was edited, deleted or moved.",
-            "systems": [
-              {
-                "icon": "aws.gen.magnifying-glass",
-                "label": "verifyRows()"
-              },
-              {
-                "icon": "aws.gen.source-code",
-                "label": "CLI verify"
-              }
-            ]
+            "kind": "line",
+            "from": [
+              2.6,
+              2.7
+            ],
+            "to": "g1.8"
           },
           {
-            "id": "anchor",
-            "title": "Catch a rewrite",
-            "text": "A fully recomputed chain no longer matches its anchors.",
-            "systems": [
-              {
-                "icon": "aws.gen.git-repository",
-                "label": "Git anchor"
-              },
-              {
-                "icon": "aws.gen.folder",
-                "label": "File anchor"
-              }
-            ]
+            "kind": "line",
+            "from": "g1.8",
+            "to": "o1.8",
+            "color": "edge",
+            "dashed": false
+          },
+          {
+            "kind": "icon",
+            "id": "in6.2",
+            "at": [
+              0.9,
+              6.3
+            ],
+            "icon": "aws.gen.chat",
+            "size": 72,
+            "label": "Agent: send_email"
+          },
+          {
+            "kind": "rect",
+            "id": "g6.2",
+            "at": [
+              6.5,
+              5.9,
+              6.5,
+              2.4
+            ],
+            "fill": "#FBEAE8",
+            "stroke": "#C0392B",
+            "dashed": true,
+            "radius": 6,
+            "text": "Database down",
+            "subtext": "the row can't be written",
+            "size": "heading",
+            "color": "#C0392B"
+          },
+          {
+            "kind": "rect",
+            "id": "o6.2",
+            "at": [
+              16.5,
+              5.9,
+              7,
+              2.4
+            ],
+            "fill": "white",
+            "stroke": "#C0392B",
+            "stroke_width": 2.5,
+            "radius": 6,
+            "text": "Refused. Nothing sent.",
+            "subtext": "\"send_email refused: audit log unavailable\"",
+            "size": "heading",
+            "color": "#C0392B"
+          },
+          {
+            "kind": "line",
+            "from": [
+              2.6,
+              7.1000000000000005
+            ],
+            "to": "g6.2"
+          },
+          {
+            "kind": "line",
+            "from": "g6.2",
+            "to": "o6.2",
+            "color": "#C0392B",
+            "dashed": true
+          },
+          {
+            "kind": "text",
+            "at": [
+              6.5,
+              4.75,
+              6.5
+            ],
+            "text": "or, on a bad day",
+            "size": "caption",
+            "color": "muted",
+            "align": "center"
+          },
+          {
+            "kind": "text",
+            "at": [
+              0.8,
+              10.4,
+              23
+            ],
+            "size": "body",
+            "color": "muted",
+            "text": "auditTools(server, auditor) puts every tool behind this gate in one line, including tools added later."
           }
         ]
       }
     },
     {
-      "title": "The log sits between the request and the tool",
-      "subtitle": "A library inside your MCP server. The store is yours; the anchors live somewhere it can't write.",
+      "title": "One chain, any store, checked against a copy it can't touch",
+      "subtitle": "The hashing lives in the library, so the store is a detail. The anchor is what proves history wasn't rewritten.",
       "component": {
-        "type": "architecture",
-        "direction": "right",
-        "groups": [
+        "type": "canvas",
+        "shapes": [
           {
-            "id": "server",
-            "kind": "generic",
-            "label": "Your MCP server",
-            "children": [
-              "mcp",
-              "wrap",
-              "tool"
-            ]
+            "kind": "rect",
+            "at": [
+              0.4,
+              0.4,
+              15.6,
+              9.6
+            ],
+            "fill": "none",
+            "stroke": "rule",
+            "dashed": true,
+            "radius": 8
           },
           {
-            "id": "lib",
-            "kind": "generic",
-            "label": "mcp-audit-chain",
-            "children": [
-              "auditor",
-              "chain"
-            ]
+            "kind": "text",
+            "at": [
+              0.9,
+              0.7,
+              10
+            ],
+            "text": "Your server's machine",
+            "size": "caption",
+            "color": "muted",
+            "bold": true
           },
           {
-            "id": "stores",
-            "kind": "generic",
-            "label": "One store",
-            "children": [
-              "pg",
-              "sqlite",
-              "file"
-            ]
-          },
-          {
-            "id": "outside",
-            "kind": "external",
-            "label": "Off the store's host",
-            "children": [
-              "git",
-              "verify"
-            ]
-          }
-        ],
-        "nodes": [
-          {
-            "id": "client",
-            "icon": "aws.gen.users",
-            "label": "AI client",
-            "sublabel": "Claude, ChatGPT"
-          },
-          {
-            "id": "mcp",
+            "kind": "icon",
+            "id": "srv",
+            "at": [
+              7.55,
+              1.4
+            ],
             "icon": "aws.gen.server",
-            "label": "McpServer"
+            "size": 64,
+            "label": "MCP server + auditTools"
           },
           {
-            "id": "wrap",
-            "icon": "aws.gen.toolkit",
-            "label": "auditTools"
-          },
-          {
-            "id": "tool",
-            "icon": "aws.gen.gear",
-            "label": "Tool handler"
-          },
-          {
-            "id": "auditor",
-            "icon": "aws.gen.sdk",
-            "label": "Auditor",
-            "sublabel": "redacts arguments"
-          },
-          {
-            "id": "chain",
-            "icon": "aws.gen.ssl-padlock",
-            "label": "Hash link",
-            "sublabel": "SHA-256 over JCS"
-          },
-          {
-            "id": "pg",
+            "kind": "icon",
+            "id": "s0",
+            "at": [
+              1.6,
+              5.0
+            ],
             "icon": "aws.gen.database",
+            "size": 64,
             "label": "Postgres",
             "sublabel": "many hosts"
           },
           {
-            "id": "sqlite",
+            "kind": "line",
+            "from": [
+              8.0,
+              3.7
+            ],
+            "to": [
+              2.0500000000000003,
+              4.85
+            ],
+            "color": "rule",
+            "arrow": false
+          },
+          {
+            "kind": "text",
+            "at": [
+              0.7000000000000001,
+              7.25,
+              2.9
+            ],
+            "text": "head #acfa2afc",
+            "size": "small",
+            "color": "accent",
+            "bold": true,
+            "align": "center"
+          },
+          {
+            "kind": "icon",
+            "id": "s1",
+            "at": [
+              5.300000000000001,
+              5.0
+            ],
             "icon": "aws.gen.disk",
+            "size": 64,
             "label": "SQLite",
             "sublabel": "one host"
           },
           {
-            "id": "file",
+            "kind": "line",
+            "from": [
+              8.0,
+              3.7
+            ],
+            "to": [
+              5.750000000000001,
+              4.85
+            ],
+            "color": "rule",
+            "arrow": false
+          },
+          {
+            "kind": "text",
+            "at": [
+              4.4,
+              7.25,
+              2.9
+            ],
+            "text": "head #acfa2afc",
+            "size": "small",
+            "color": "accent",
+            "bold": true,
+            "align": "center"
+          },
+          {
+            "kind": "icon",
+            "id": "s2",
+            "at": [
+              9.0,
+              5.0
+            ],
             "icon": "aws.gen.document",
+            "size": 64,
             "label": "JSONL file",
             "sublabel": "no dependencies"
           },
           {
-            "id": "git",
-            "icon": "aws.gen.git-repository",
-            "label": "Anchors",
-            "sublabel": "git or WORM file"
+            "kind": "line",
+            "from": [
+              8.0,
+              3.7
+            ],
+            "to": [
+              9.45,
+              4.85
+            ],
+            "color": "rule",
+            "arrow": false
           },
           {
-            "id": "verify",
-            "icon": "aws.gen.magnifying-glass",
-            "label": "verify",
-            "sublabel": "CLI or code"
-          }
-        ],
-        "edges": [
-          [
-            "client",
-            "mcp"
-          ],
-          [
-            "mcp",
-            "wrap"
-          ],
-          [
-            "wrap",
-            "auditor"
-          ],
-          [
-            "wrap",
-            "tool"
-          ],
-          [
-            "auditor",
-            "chain"
-          ],
-          [
-            "chain",
-            "pg"
-          ],
-          [
-            "chain",
-            "sqlite"
-          ],
-          [
-            "chain",
-            "file"
-          ],
-          {
-            "from": "pg",
-            "to": "git",
-            "label": "head",
-            "style": "dashed"
+            "kind": "text",
+            "at": [
+              8.1,
+              7.25,
+              2.9
+            ],
+            "text": "head #acfa2afc",
+            "size": "small",
+            "color": "accent",
+            "bold": true,
+            "align": "center"
           },
           {
-            "from": "pg",
-            "to": "verify",
-            "style": "dashed"
+            "kind": "icon",
+            "id": "s3",
+            "at": [
+              12.700000000000001,
+              5.0
+            ],
+            "icon": "aws.gen.json-script",
+            "size": 64,
+            "label": "Memory",
+            "sublabel": "tests"
           },
           {
-            "from": "git",
-            "to": "verify",
-            "style": "dashed"
+            "kind": "line",
+            "from": [
+              8.0,
+              3.7
+            ],
+            "to": [
+              13.15,
+              4.85
+            ],
+            "color": "rule",
+            "arrow": false
+          },
+          {
+            "kind": "text",
+            "at": [
+              11.8,
+              7.25,
+              2.9
+            ],
+            "text": "head #acfa2afc",
+            "size": "small",
+            "color": "accent",
+            "bold": true,
+            "align": "center"
+          },
+          {
+            "kind": "text",
+            "at": [
+              0.9,
+              8.9,
+              15
+            ],
+            "text": "Same rows, same bytes, same hashes in every store. Export from one, verify in another.",
+            "size": "caption",
+            "color": "muted"
+          },
+          {
+            "kind": "rect",
+            "id": "anc",
+            "at": [
+              18.0,
+              1.6,
+              5.6,
+              3.0
+            ],
+            "fill": "#FBEAE8",
+            "stroke": "#C0392B",
+            "stroke_width": 2.5,
+            "radius": 8,
+            "text": "Anchor",
+            "subtext": "the head, copied off the machine on a schedule",
+            "size": "heading",
+            "color": "#C0392B"
+          },
+          {
+            "kind": "line",
+            "from": [
+              16.0,
+              3.4
+            ],
+            "to": [
+              18.0,
+              3.4
+            ],
+            "color": "#C0392B",
+            "dashed": true
+          },
+          {
+            "kind": "rect",
+            "id": "ver",
+            "at": [
+              18.0,
+              6.2,
+              5.6,
+              2.6
+            ],
+            "fill": "soft",
+            "radius": 8,
+            "text": "verify --against",
+            "subtext": "catches a rewritten or truncated log",
+            "size": "body",
+            "color": "title"
+          },
+          {
+            "kind": "line",
+            "from": "anc",
+            "to": "ver"
+          },
+          {
+            "kind": "text",
+            "at": [
+              0.4,
+              10.6,
+              23.2
+            ],
+            "size": "body",
+            "color": "title",
+            "text": "Anyone who controls the store can rebuild a perfect chain. They can't rebuild the copy that left the machine."
           }
         ]
-      },
-      "steps": [
-        {
-          "text": "An AI client calls a tool on your server.",
-          "at": "client>mcp"
-        },
-        {
-          "text": "auditTools hands the call to the Auditor, which redacts the arguments.",
-          "at": "auditor"
-        },
-        {
-          "text": "The row is linked to the last one by hash and appended under a lock.",
-          "at": "chain"
-        },
-        {
-          "text": "Only once that write succeeds does the tool run. Its result is logged the same way.",
-          "at": "wrap>tool"
-        },
-        {
-          "text": "On a schedule, the chain's head is copied off the box. verify checks the chain against it.",
-          "at": "git"
-        }
-      ]
+      }
     }
   ]
 }
