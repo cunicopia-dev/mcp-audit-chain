@@ -5,6 +5,9 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
     services:
       postgres:
         image: postgres:18
@@ -15,7 +18,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with: { node-version: "${{ matrix.node }}" }
       - run: npm ci
+      # Every store runs the conformance suite; Postgres too, because DATABASE_URL is set.
       - run: npm test
+        env: { DATABASE_URL: "postgres://postgres:test@localhost:5432/postgres" }
+      - name: Every Postgres test ran (none skipped)
+        run: |
+          node --test --test-reporter=tap test/pg.test.js | tee pg.tap
+          ! grep -q '# SKIP' pg.tap
+        env: { DATABASE_URL: "postgres://postgres:test@localhost:5432/postgres" }
+      - name: CLI smoke test against Postgres
+        run: node bin/mcp-audit-chain.js verify --store "$DATABASE_URL"
         env: { DATABASE_URL: "postgres://postgres:test@localhost:5432/postgres" }

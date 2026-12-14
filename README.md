@@ -1,10 +1,11 @@
 # mcp-audit-chain
 
-A tamper-evident audit log for MCP tool calls, in Postgres.
+A tamper-evident audit log for MCP tool calls, in Postgres, SQLite or a plain
+file.
 
 Every tool call is written to the log **before** the tool runs. If the row
 cannot be written, the tool does not run. The log is append-only and
-hash-chained, so editing or deleting a row breaks the chain, and one SQL call
+hash-chained, so editing or deleting a row breaks the chain, and one command
 tells you where.
 
 ```
@@ -21,24 +22,48 @@ answer that the agent can't quietly change.
 ## Install
 
 ```bash
-npm install mcp-audit-chain pg
+npm install mcp-audit-chain
+```
+
+Node 22.13 or later. The SQLite store uses Node's built-in `node:sqlite`, and
+the file and memory stores need nothing. For Postgres, also
+`npm install pg` and run the migration once:
+
+```bash
 npx mcp-audit-chain sql | psql "$DATABASE_URL"
 ```
 
-The migration creates schema `mcp_audit`: the `log` table, an `ack` table,
-and the `verify()` and `head()` functions. It needs PostgreSQL 13+ and
-`pgcrypto`, and it is safe to run again.
-
 ## Use
 
+With the MCP SDK, one call audits every tool, including tools you register
+later:
+
 ```ts
-import pg from 'pg'
-import { Auditor, pgSink, summarizeArgs } from 'mcp-audit-chain'
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { z } from 'zod'
+import { Auditor, auditTools, sqliteStore } from 'mcp-audit-chain'
 
-const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL })
-const auditor = new Auditor({ sink: pgSink((text, params) => pool.query(text, params)) })
+const server = new McpServer({ name: 'my-server', version: '1.0.0' })
+const auditor = new Auditor({ store: sqliteStore('audit.db') })
 
-// Inside your CallToolRequestSchema handler:
+auditTools(server, auditor, {
+  caller: ({ extra }) => extra.authInfo?.clientId ?? 'stdio',   // who asked
+  info: ({ tool }) => ({ scope: tool.startsWith('send_') ? 'write' : 'read' }),
+})
+server.registerTool('echo', { inputSchema: { text: z.string() } }, async ({ text }) => ({
+  content: [{ type: 'text', text }],
+}))
+```
+
+If the log is unavailable, the client gets an error result,
+`echo refused: audit log unavailable`, and the handler never runs.
+`auditTools` does not see calls that the SDK refuses before a handler runs,
+such as an unknown tool or invalid arguments. Log those with `auditor.deny()`
+if you need them.
+
+Without the SDK, or with a low-level `Server`, wrap each call yourself:
+
+```ts
 const result = await auditor.run(
   { caller: 'claude · ada', tool: name, scope: 'write', args: summarizeArgs(name, args) },
   () => runTool(name, args),
@@ -59,36 +84,154 @@ const result = await auditor.run(
 [examples/server.ts](examples/server.ts) is a complete MCP server with every
 call audited.
 
+## Stores
+
+| Store | Open with | URL for the CLI | Concurrent writers | Append-only enforced by |
+|---|---|---|---|---|
+| Postgres | `postgresStore(pool)` | `postgres://…` | Many processes and hosts (advisory lock, one transaction) | Triggers refuse UPDATE, DELETE, TRUNCATE and any insert that doesn't extend the head |
+| SQLite | `sqliteStore(path)` | `sqlite:path` | Many processes on one host (`BEGIN IMMEDIATE`) | Triggers refuse UPDATE, DELETE and any insert that doesn't extend the head |
+| JSONL file | `fileStore(path)` | `file:path` | Many processes on one host (an exclusive lock file) | Nothing: the chain shows edits |
+| Memory | `memoryStore(rows?)` | `memory:` | One process | Nothing. For tests |
+
+All four write the same rows with the same hashes, so rows exported from one
+verify in any other. `openStore(url)` opens a store from its URL.
+
+A store is a small interface (`ChainStore`): `append`, `rows`, `tail`, `head`,
+`acks`, `ack` and `close`. `append` must be linearizable: it reads the head
+and inserts the next row under one lock or transaction. To write your own
+store, build each row with `chainRow(row, head, nextId)` while holding that
+lock, then run [test/conformance.js](test/conformance.js) against it.
+
+## How the chain works
+
+```
+row_hash = sha256_hex(prev_hash + JCS(row without prev_hash and row_hash))
+```
+
+JCS is the RFC 8785 JSON Canonicalization Scheme. The hashed row includes
+`v` (the format version, now 1), `id` and `ts`, and leaves out absent fields.
+The first row's `prev_hash` is 64 zeros. Any language with SHA-256 and a JCS
+library can check a chain. In this package, `verifyRows(rows)` is the pure
+check that every store uses.
+
 ## Check the chain
 
 ```bash
-psql "$DATABASE_URL" -c "SELECT * FROM mcp_audit.verify()"
+npx mcp-audit-chain verify --store "$DATABASE_URL"      # or sqlite:audit.db, file:audit.jsonl
+npx mcp-audit-chain head   --store sqlite:audit.db      # the last row's id and hash, and the count
+npx mcp-audit-chain tail   --store sqlite:audit.db -n 5
+npx mcp-audit-chain export --store sqlite:audit.db > copy.jsonl   # a valid file: store
 ```
 
-No rows means the chain is intact. Otherwise you get the first row that
-breaks it:
+`verify` prints `ok: N rows, chain intact` and exits 0, or lists every
+problem and exits 1:
 
 | Problem | Meaning |
 |---|---|
 | `row content does not match its hash` | This row was edited. |
 | `chain broken: a row before this one was removed or changed` | A row before this one was deleted, or its hash was rewritten. |
+| `anchored row is missing: the log was truncated or rewritten` | An anchored head is gone (see below). |
+| `anchored hash does not match this row: history was rewritten` | The chain was recomputed after the anchor. |
 
-From code: `await verify(query)` returns the same list.
+From code: `await verify(store)` returns the same list, `[]` when intact.
+
+## Anchoring
+
+A chain in one store proves the log is **internally consistent**. Someone who
+can write the store can still cut rows off the end, or rewrite every row and
+recompute every hash. To catch that, copy the head somewhere the store's host
+can't write, and check against those copies later:
+
+```ts
+import { anchor, gitAnchor, fileAnchor } from 'mcp-audit-chain'
+
+await anchor(store, gitAnchor('/srv/audit-anchors'))   // appends to a file in the repo and commits it
+await anchor(store, fileAnchor('/mnt/worm/anchors.jsonl'))
+```
+
+Or from cron:
+
+```bash
+npx mcp-audit-chain anchor --store "$DATABASE_URL" --to git:/srv/audit-anchors
+npx mcp-audit-chain verify --store "$DATABASE_URL" --against /srv/audit-anchors/mcp-audit-anchors.jsonl
+```
+
+`verify --against` checks that every anchored head is still in the chain with
+the same hash. An anchor is only as safe as where it lives. A git repository
+on the same disk as the database helps little until you push it somewhere
+else (`gitAnchor(repo, { push: true })`). Object storage with retention, or a
+public timestamp service, is safer still. `AnchorSink` is just
+`(anchor) => Promise<void>`, so you can write your own.
 
 ## What it protects against, and what it doesn't
 
-A hash chain in the same database proves that the log is **internally
-consistent**. Someone who can write the database, disable the triggers and
-recompute every hash can still rewrite the whole chain.
+It **detects**:
 
-To close that gap, copy the chain head somewhere the database can't write:
+- an edited row (its own hash fails);
+- a deleted, inserted or reordered row in the middle (the next link fails);
+- rows removed from the front (the first row no longer starts at zeros);
+- rows removed from the end, or a fully recomputed chain, **if** you anchored
+  a head that the change touched.
+
+It does **not**:
+
+- stop anyone. A Postgres superuser can disable the triggers, anyone with the
+  SQLite file can drop them, and anyone who can write the JSONL file can edit
+  it. The chain makes those changes visible. It does not prevent them.
+- catch changes after your last anchor. Rows written since the last anchor
+  can be dropped from the end without a trace. Anchor as often as that gap
+  matters to you.
+- sign anything. There are no keys. Whoever controls the store can build a
+  fresh, self-consistent chain, and only anchors tell the two apart.
+- vouch for the server. The log records what your server says: its caller
+  string, its clock, its summary of the arguments. A compromised server
+  process can skip the auditor entirely. "No record, no call" protects you
+  from a log outage, not from the code that calls the tool.
+- guarantee a `result` row. If the result write fails after the tool ran,
+  the error goes to `onWriteError`, and the chain holds a `call` row with no
+  `result`.
+- redact perfectly. `summarizeArgs` redacts by key name and truncates. For
+  sensitive tools, write a per-tool summary.
+
+## Forks and acknowledgements
+
+A fork is a row that links to a real earlier row other than its
+predecessor. It is not tampering: a restored backup, or a bug like the one
+below, can cause one. You can acknowledge a fork once, by hand:
 
 ```ts
-import { head } from 'mcp-audit-chain'
-const { id, row_hash } = await head(query)   // commit it to git, S3 with object lock, a timestamp service...
+await store.ack(rowId, linksToId, 'fork from the 0.1 id race, checked by hand')
 ```
 
-If any anchored hash is no longer in the log, the history was rewritten.
+Every store refuses an acknowledgement unless `linksToId` is an earlier row
+whose `row_hash` equals the row's `prev_hash`. That makes it impossible to
+excuse tampering: an edited row still fails its own hash, and a deleted row
+leaves a link to a hash that no row has. Acknowledgements are append-only too.
+
+## Upgrading from 0.1
+
+0.1 hashed rows inside Postgres (`sha256(prev_hash || to_jsonb(row)::text)`),
+which nothing outside Postgres can reproduce. 0.2 hashes in the library. Your
+0.1 rows stay as they are and stay verifiable:
+
+1. Upgrade the package and run the new migration
+   (`npx mcp-audit-chain sql | psql "$DATABASE_URL"`). It adds a `v` column
+   (0 for existing rows), drops the hashing trigger and adds one that checks
+   links. The 0.1 library can't write after this, so deploy both together.
+2. Replace `pgSink((text, params) => pool.query(text, params))` with
+   `{ store: postgresStore(pool) }` in the `Auditor` options. The store needs
+   the pool itself, because each append is a transaction.
+3. Check with `npx mcp-audit-chain verify --store "$DATABASE_URL"`. New rows
+   continue the old chain. In this **legacy mode**, the Postgres store
+   recomputes each 0.1 row's hash in the database, the way 0.1 did. Outside
+   Postgres, for example after `export`, a 0.1 row is reported as
+   uncheckable, never as fine.
+
+`SELECT * FROM mcp_audit.verify()` still checks a database that holds only
+0.1 rows. Once a 0.2 row exists, it raises an error and points you to the
+CLI, because SQL can't check the new hashes. A 0.1 hash covers `ts` as
+`to_jsonb` printed it, in the session's TimeZone. If you have changed the
+server's TimeZone since then, set it back for the check.
 
 ## Lessons built in
 
@@ -97,21 +240,26 @@ If any anchored hash is no longer in the log, the history was rewritten.
   which runs before the trigger takes its lock. Three tool calls in one
   millisecond got ids out of chain order and forked the chain. `verify()`
   then reported "a row before this one was removed", which reads like
-  tampering and wasn't. The trigger now assigns the id itself, under the lock.
-  Because of this, ids advance in steps of two. That is expected.
-- **Forks can be acknowledged, tampering can't.** `mcp_audit.ack` accepts an
-  out-of-order link only if it points at a real row whose hash matches. An
-  edited row still fails its own hash. A deleted row leaves a link to
-  nothing, and the foreign key refuses an ack for that. The ack table is
-  append-only too.
+  tampering and wasn't. Every store now draws the id while it holds the lock
+  that it reads the head under. The Postgres trigger refuses any insert whose
+  id or `prev_hash` doesn't extend the head, so a writer that skips the lock
+  is refused instead of forking the chain. (0.1 ids advanced by two, because
+  the default and the trigger both drew from the sequence. 0.2 ids advance by
+  one.)
+- **Forks can be acknowledged, tampering can't.** See above.
 
 ## Develop
 
 ```bash
 npm install
-npm test                                  # unit tests; Postgres tests skip
-DATABASE_URL=postgres://... npm test      # plus the Postgres tests (use a scratch database)
+npm test                                  # unit tests and the memory, file and SQLite stores
+DATABASE_URL=postgres://... npm test      # plus Postgres (use a scratch database: it drops schema mcp_audit)
 ```
+
+Every store runs the same conformance suite
+([test/conformance.js](test/conformance.js)): concurrent appends in one
+process and across four, edits, deletes, truncation, rewrites against
+anchors, acknowledgements, and exported rows verified in another store.
 
 ## License
 
