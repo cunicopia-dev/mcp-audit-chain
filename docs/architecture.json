@@ -4,9 +4,9 @@
  "pages": [
   {
    "view": "functional",
-   "title": "Every tool call gets a *receipt* first.",
-   "subtitle": "mcp-audit-chain writes each MCP tool call to a tamper-evident log **before** the tool runs.",
-   "why": "Once an agent can send mail and move money, **what did it do, and who asked?** needs an answer the agent can't quietly change.",
+   "title": "mcp-audit-chain keeps a record of what an AI agent *did*.",
+   "subtitle": "A library for MCP servers, the programs that give an AI agent tools such as email. It writes each tool call to a log **before** the tool runs, and a check shows whether anyone changed the log later.",
+   "why": "Once an agent can send email or move money, you want to check later **what it did and who asked**, and know the record wasn't changed.",
    "component": {
     "type": "canvas",
     "grid": "px",
@@ -156,7 +156,7 @@
        312,
        520
       ],
-      "text": "**Can't write the row?** The call is refused, and `send_email` never runs.",
+      "text": "**Can't write the row?** The call is refused, and `send_email` doesn't run.",
       "size": 19,
       "color": "muted"
      },
@@ -225,7 +225,7 @@
        652,
        830
       ],
-      "text": "Change, delete or reorder any row later, and one check names the row:\n`row 7: row content does not match its hash`",
+      "text": "Change, delete or reorder a row later, and the check names it:\n`row 7: row content does not match its hash`",
       "size": 19,
       "color": "muted"
      },
@@ -256,7 +256,7 @@
        652,
        716
       ],
-      "text": "A copy of the newest link lives where this machine can't write, so even a fully rewritten history won't pass.",
+      "text": "Keep a copy of the latest link where this machine can't write, and the check also catches a history rewritten after that copy.",
       "size": 19,
       "color": "muted"
      }
@@ -265,9 +265,9 @@
   },
   {
    "view": "hybrid",
-   "title": "One wrapper, four stores, *one chain*.",
-   "subtitle": "`auditTools` wraps your server, the `Auditor` writes each row, and a `ChainStore` keeps them.",
-   "why": "Swap Postgres for SQLite or a plain file and nothing else changes. Every store writes the same rows with the same hashes, so a log **verifies anywhere**.",
+   "title": "How mcp-audit-chain *fits into* an MCP server.",
+   "subtitle": "`auditTools` wraps the server's tools, the `Auditor` writes the rows, and a store keeps them: Postgres, SQLite, a file or memory.",
+   "why": "You can change the store without changing your server. The stores write the same rows with the same hashes, so a log exported from one **checks in another**.",
    "component": {
     "type": "canvas",
     "grid": "px",
@@ -386,7 +386,7 @@
        372,
        400
       ],
-      "text": "caller: **\"claude · ada\"**\nwho asked, stamped on every row",
+      "text": "caller: **\"claude · ada\"**\nwho asked, written on each row",
       "font": "mono",
       "size": 16,
       "color": "dim"
@@ -402,7 +402,7 @@
        220
       ],
       "color": "accent",
-      "text": "every call"
+      "text": "each call"
      },
      {
       "kind": "rect",
@@ -552,7 +552,7 @@
        26,
        494
       ],
-      "text": "**Pick a store. The chain is the same.**",
+      "text": "**Pick a store. The rows and hashes match.**",
       "size": 24,
       "color": "ink"
      },
@@ -792,20 +792,20 @@
       "kind": "chain",
       "at": [
        1484,
-       448
+       444
       ],
       "links": 2,
-      "size": 40,
+      "size": 34,
       "vertical": true
      },
      {
       "kind": "glyph",
       "at": [
        1484,
-       690
+       652
       ],
       "name": "anchor",
-      "size": 66,
+      "size": 60,
       "color": "accent",
       "fill": "none"
      },
@@ -813,7 +813,7 @@
       "kind": "text",
       "at": [
        1090,
-       640,
+       604,
        340
       ],
       "text": "`anchor(store, gitAnchor(repo))`\nthe head, copied off this machine",
@@ -849,7 +849,7 @@
        562,
        236
       ],
-      "text": "intact, or every problem",
+      "text": "intact, or a list of problems",
       "size": 16,
       "color": "muted"
      },
@@ -950,9 +950,9 @@
   },
   {
    "view": "technical",
-   "title": "Each row is *sealed* to the one before.",
-   "subtitle": "What a row holds, how it's hashed and appended under one lock, and what a check can catch.",
-   "why": "Anyone with a copy can check the chain: no keys, no server to trust. **SHA-256 and canonical JSON** are enough.",
+   "title": "How the log shows edits: rows are *chained by hash*.",
+   "subtitle": "What a row holds, how its hash is computed, how a row is appended under a lock, and which changes the check catches.",
+   "why": "Anyone with a copy can check the log with **SHA-256 and canonical JSON**, without keys or a server. It shows changes; it doesn't prevent them.",
    "note": "Real rows from Auditor.run(); hashes cut to 8 hex digits.",
    "component": {
     "type": "canvas",
@@ -1087,7 +1087,7 @@
        572,
        1200
       ],
-      "text": "JCS is RFC 8785 canonical JSON, so any language with SHA-256 can check the chain. The first row links to 64 zeros. Absent fields are left out, never null.",
+      "text": "JCS is RFC 8785 canonical JSON, so a checker in another language gets the same bytes. The first row links to 64 zeros. Absent fields are left out rather than set to null.",
       "size": 18,
       "color": "muted"
      },
@@ -1153,7 +1153,7 @@
        372,
        450
       ],
-      "text": "**edited row** → !!content ≠ hash!!\n**deleted, moved** → !!chain broken!!\n**end cut off** → !!anchored row missing!!\n**all recomputed** → !!anchor ≠ row!!",
+      "text": "**edited row** → !!content ≠ hash!!\n**deleted, moved** → !!chain broken!!\n**end cut off** → !!anchored row missing!!\n**chain recomputed** → !!anchor ≠ row!!",
       "font": "mono",
       "size": 16,
       "color": "dim",
@@ -1166,7 +1166,7 @@
        494,
        440
       ],
-      "text": "It detects. It doesn't prevent, and it signs nothing.",
+      "text": "It shows changes. It doesn't prevent them, and it doesn't sign rows. The last two need an anchor.",
       "size": 17,
       "color": "muted"
      }
