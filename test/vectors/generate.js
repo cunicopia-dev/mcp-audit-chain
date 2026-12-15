@@ -1,6 +1,8 @@
 // Golden vectors: what the Node package computes for fixed inputs. Both the Node
 // and the Python test suites check their output against test/vectors/chain-v1.json,
-// so the two implementations cannot drift apart.
+// so the two implementations cannot drift apart. A one-off tool, not a test: the sample
+// numbers it draws with Math functions can differ by one ULP across platforms, so the tests
+// read every input (doubles as 64-bit patterns) from the committed file instead.
 //
 //   npm run build && node test/vectors/generate.js     # rewrites chain-v1.json
 //
