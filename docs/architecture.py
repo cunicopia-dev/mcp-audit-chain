@@ -1,128 +1,148 @@
-"""Builds docs/architecture.json, the slate deck for mcp-audit-chain.
+"""Builds docs/architecture.json, the slate deck for mcp-audit-chain: one system at three altitudes.
 
 Run: python3 docs/architecture.py && slate render docs/architecture.json -o docs/architecture
-The hashes are real: rows 3-8 of a chain written by Auditor.run() into memoryStore(),
-and the error is what verifyRows() returns after row 7 is edited.
+The hashes are real: rows 3-8 of a chain written by Auditor.run() into memoryStore(), and the
+error is what verifyRows() returns after row 7 is edited. Row fields follow AuditRow in src/chain.ts.
 """
 import json
 import pathlib
 
-RED, RED_SOFT = "#C0392B", "#FBEAE8"
-ROWS = [  # id, tool, phase, prev, hash
-    (3, "read_calendar", "call", "931e14d8", "3c610e2d"),
-    (4, "read_calendar", "result", "3c610e2d", "ac306b7f"),
-    (5, "create_card", "call", "ac306b7f", "c4a0e436"),
-    (6, "create_card", "result", "c4a0e436", "0beace86"),
-    (7, "send_email", "call", "0beace86", "138213e7"),
-    (8, "send_email", "result", "138213e7", "f0c4bdd8"),
-]
+def T(at, text, **kw): return {"kind": "text", "at": at, "text": text, **kw}
+def L(at, text, **kw): return T(at, text, style="label", **kw)
 
+functional = {
+ "view": "functional",
+ "title": "Every tool call gets a *receipt* first.",
+ "subtitle": "mcp-audit-chain writes each MCP tool call to a tamper-evident log **before** the tool runs.",
+ "why": "Once an agent can send mail and move money, **what did it do, and who asked?** needs an answer the agent can't quietly change.",
+ "component": {"type": "canvas", "grid": "px", "shapes": [
+   {"kind": "glyph", "id": "agent", "at": [94, 120], "name": "agent", "size": 112, "label": "An agent", "sublabel": "asks: send_email"},
+   {"kind": "glyph", "id": "server", "at": [424, 120], "name": "server", "size": 116, "label": "Your MCP server", "sublabel": "reaches mail, money, a house"},
+   {"kind": "rect", "id": "gate", "at": [684, 52, 300, 136], "radius": "pill", "fill": "surface", "stroke": "accent", "stroke_width": 5,
+    "glow": True, "text": "Write it down first", "subtext": "a \"call\" row", "size": 28},
+   L([688, 12], "01 · record before"),
+   {"kind": "glyph", "id": "tool", "at": [1240, 120], "name": "envelope", "size": 128, "label": "The tool runs", "sublabel": "the email goes out"},
+   {"kind": "rect", "id": "result", "at": [1449, 68, 250, 104], "radius": "pill", "fill": "surface", "stroke": "accent", "stroke_width": 4,
+    "text": "Write how it went", "subtext": "a \"result\" row", "size": 22},
+   {"kind": "line", "from": "agent", "to": "server"},
+   {"kind": "line", "from": "server", "to": "gate"},
+   {"kind": "line", "from": "gate", "to": "tool", "color": "accent", "text": "written"},
+   {"kind": "line", "from": "tool", "to": "result"},
+   {"kind": "line", "from": [904, 188], "to": [968, 292], "color": "danger", "dash": "8 8"},
+   {"kind": "glyph", "id": "refused", "at": [1000, 314], "name": "cross", "size": 46, "color": "danger", "fill": "none", "glow": "danger"},
+   L([1040, 284], "02 · no record, no call", color="danger"),
+   T([1040, 312, 520], "**Can't write the row?** The call is refused, and `send_email` never runs.", size=19, color="muted"),
+   L([0, 404], "03 · the ledger · each row sealed to the last"),
+   {"kind": "chain", "id": "ledger", "at": [-166, 512], "links": 11, "size": 62,
+    "labels": ["", "call", "result", "call", "result", "call", "result", "denied", "call", "result", "next"], "ghost": [10]},
+   {"kind": "line", "from": "gate", "to": "ledger.5", "color": "accent", "dash": "3 9"},
+   {"kind": "line", "from": "result", "to": "ledger.9", "color": "accent", "dash": "3 9"},
+   L([0, 624], "04 · check it any time"),
+   T([0, 652, 830], "Change, delete or reorder any row later, and one check names the row:\n`row 7: row content does not match its hash`", size=19, color="muted"),
+   {"kind": "glyph", "at": [946, 672], "name": "anchor", "size": 80, "color": "accent", "fill": "none"},
+   L([1012, 624], "05 · anchor it elsewhere"),
+   T([1012, 652, 716], "A copy of the newest link lives where this machine can't write, so even a fully rewritten history won't pass.", size=19, color="muted"),
+ ]}}
 
-def chain_page():
-    shapes = []
-    w, gap, x0, y, h = 3.0, 0.9, 0.6, 2.2, 3.6
-    for i, (rid, tool, phase, prev, hsh) in enumerate(ROWS):
-        x = x0 + i * (w + gap)
-        bad = rid == 7
-        shapes += [
-            {"kind": "rect", "id": f"r{rid}", "at": [x, y, w, h], "fill": RED_SOFT if bad else "soft",
-             "stroke": RED if bad else "rule", "stroke_width": 3 if bad else 1.5, "radius": 6},
-            {"kind": "text", "at": [x + 0.3, y + 0.3, w - 0.6], "text": f"row {rid}", "size": "caption",
-             "color": RED if bad else "muted", "bold": True},
-            {"kind": "text", "at": [x + 0.3, y + 0.95, w - 0.6], "text": tool, "size": "body", "color": "title", "bold": True},
-            {"kind": "text", "at": [x + 0.3, y + 1.6, w - 0.6], "text": phase, "size": "caption", "color": "muted"},
-            {"kind": "text", "at": [x + 0.3, y + 2.5, w - 0.6], "text": f"#{hsh}", "size": "caption",
-             "color": RED if bad else "accent", "bold": True},
-        ]
-        if i:
-            shapes.append({"kind": "line", "from": [x - gap + 0.05, y + h / 2], "to": [x - 0.05, y + h / 2],
-                           "color": RED if bad else "edge", "width": 3 if bad else 2})
-    bx = x0 + 4 * (w + gap)
-    shapes += [
-        {"kind": "text", "at": [bx - 1.5, y - 0.7, w + 3], "text": "edited after the fact", "size": "caption",
-         "color": RED, "bold": True, "align": "center"},
-        {"kind": "text", "at": [0.6, 7.0, 15], "text": "Each row carries the hash of the one before it.", "size": "heading",
-         "color": "title", "bold": True},
-        {"kind": "text", "at": [0.6, 8.2, 15],
-         "text": "Rewrite what an agent did, and the row no longer matches its own hash. One command says which row.",
-         "size": "body", "color": "muted"},
-        {"kind": "rect", "at": [16.2, 7.0, 7.3, 2.4], "fill": "#16213A", "radius": 6},
-        {"kind": "text", "at": [16.6, 7.35, 6.6], "text": "$ mcp-audit-chain verify", "size": "caption", "color": "#AEB8C7"},
-        {"kind": "text", "at": [16.6, 8.15, 6.6], "text": "row 7: row content does not match its hash", "size": "caption",
-         "color": "#FF8A7A", "bold": True},
-        {"kind": "text", "at": [0.6, 11.2, 23], "size": "small", "color": "muted",
-         "text": "Rows 3 to 8 of a real chain written by Auditor.run(); hashes are the first 8 hex digits of SHA-256."},
+stores = [("Postgres", "postgresStore(pool)", "advisory lock · triggers refuse edits · many hosts"),
+          ("SQLite", "sqliteStore(path)", "BEGIN IMMEDIATE · triggers · one host"),
+          ("JSONL file", "fileStore(path)", "a lock file · the chain shows edits · one host"),
+          ("Memory", "memoryStore()", "for tests · one process")]
+store_shapes = []
+for i, (n, f, d) in enumerate(stores):
+    y = 88 + 88 * i
+    store_shapes += [
+        {"kind": "rect", "at": [1234, y, 494, 76], "fill": "surface", "radius": 14},
+        {"kind": "rect", "at": [1234, y, 7, 76], "fill": "metal", "radius": 3},
+        T([1262, y + 10, 200], f"**{n}**", size=22, color="ink"),
+        T([1440, y + 14, 272], f, font="mono", size=15, color="accent", align="right"),
+        T([1262, y + 44, 450], d, font="mono", size=14, color="dim"),
     ]
-    return {"title": "Change one row and the log points straight at it",
-            "subtitle": "mcp-audit-chain records every MCP tool call in a hash-chained log.",
-            "component": {"type": "canvas", "shapes": shapes}}
+verbs = [("verify", "intact, or every problem"), ("head", "last id, hash, count"), ("tail -n 5", "the newest rows"),
+         ("export", "a copy that verifies anywhere"), ("sql", "the Postgres migration")]
+verb_shapes = []
+for i, (v, d) in enumerate(verbs):
+    x = 252 * i
+    verb_shapes += [T([x, 528, 240], f"*$* **{v}**", font="mono", size=21, color="dim"),
+                    T([x, 562, 236], d, size=16, color="muted")]
+methods = [("run()", "writes **call** → runs the tool → writes **result**, with outcome, duration and size"),
+           ("deny()", "one **denied** row: an unknown tool, a missing scope, a rate limit"),
+           ("summarizeArgs()", "keeps what was asked; redacts `token`, `password`, `api_key`")]
+method_shapes = []
+for i, (m, d) in enumerate(methods):
+    y = 122 + 92 * i
+    method_shapes += [T([644, y, 450], m, font="mono", size=22, color="accent"),
+                      T([644, y + 32, 450], d, size=17, color="muted")]
 
+hybrid = {
+ "view": "hybrid",
+ "title": "One wrapper, four stores, *one chain*.",
+ "subtitle": "`auditTools` wraps your server, the `Auditor` writes each row, and a `ChainStore` keeps them.",
+ "why": "Swap Postgres for SQLite or a plain file and nothing else changes. Every store writes the same rows with the same hashes, so a log **verifies anywhere**.",
+ "component": {"type": "canvas", "grid": "px", "shapes": [
+   {"kind": "rect", "at": [0, 0, 470, 440], "fill": "surface", "radius": 22},
+   T([36, 26], "new McpServer(...)", font="mono", size=17, color="dim"),
+   T([36, 52, 400], "**Your MCP server**", size=26, color="ink"),
+   {"kind": "rect", "at": [28, 118, 414, 236], "fill": "none", "stroke": "accent", "stroke_width": 3, "dashed": True, "radius": 16},
+   T([46, 128, 380], "auditTools(server, auditor)", font="mono", size=17, color="accent"),
+   *[T([52, 172 + 42 * i, 380], f"*●*  **{n}**  {s}", font="mono", size=19, color="dim")
+     for i, (n, s) in enumerate([("echo", "read"), ("read_calendar", "read"), ("send_email", "write"), ("…tools added later", "")])],
+   T([36, 372, 400], "caller: **\"claude · ada\"**\nwho asked, stamped on every row", font="mono", size=16, color="dim"),
+   {"kind": "line", "from": [470, 220], "to": [596, 220], "color": "accent", "text": "every call"},
+   {"kind": "rect", "at": [604, 0, 520, 440], "fill": "surface", "stroke": "accent", "stroke_width": 4, "glow": True, "radius": 40},
+   T([644, 26], "new Auditor({ store })", font="mono", size=17, color="dim"),
+   T([644, 52, 450], "**The auditor**", size=26, color="ink"),
+   *method_shapes,
+   T([644, 400, 460], "!!AuditUnavailableError!! → the call is refused", font="mono", size=15, color="dim"),
+   {"kind": "line", "from": [1124, 220], "to": [1226, 220], "color": "accent", "text": "append(row)"},
+   T([1234, 0], "implements ChainStore", font="mono", size=17, color="dim"),
+   T([1234, 26, 494], "**Pick a store. The chain is the same.**", size=24, color="ink"),
+   *store_shapes,
+   {"kind": "chain", "at": [1484, 448], "links": 2, "size": 40, "vertical": True},
+   {"kind": "glyph", "at": [1484, 690], "name": "anchor", "size": 66, "color": "accent", "fill": "none"},
+   T([1090, 640, 340], "`anchor(store, gitAnchor(repo))`\nthe head, copied off this machine", size=16, color="muted", align="right"),
+   L([0, 486], "the CLI · `npx mcp-audit-chain`"),
+   *verb_shapes,
+ ]}}
 
-def gate_page():
-    s = []
+def row(rid, ts, cid, phase, tool, args, prev, rh, hl=False):
+    lines = [("v", "1"), ("id", rid), ("ts", f'"{ts}"'), ("call_id", f'"{cid}"'), ("phase", f'"{phase}"'),
+             ("caller", '"claude · ada"'), ("tool", f'"{tool}"'), ("scope", '"write"'), ("args", args)]
+    body = "\n".join(f"{k} **{v}**" for k, v in lines)
+    body += f"\nprev_hash *{prev}*\nrow_hash " + (f"*{rh}*" if hl else f"**{rh}**")
+    return body
 
-    def lane(y, gate, gate_sub, out, out_sub, bad):
-        col = RED if bad else "title"
-        s.extend([
-            {"kind": "icon", "id": f"in{y}", "at": [0.9, y + 0.1], "icon": "aws.gen.chat", "size": 72, "label": "Agent: send_email"},
-            {"kind": "rect", "id": f"g{y}", "at": [6.5, y - 0.3, 6.5, 2.4], "fill": RED_SOFT if bad else "soft",
-             "stroke": RED if bad else "rule", "dashed": bad, "radius": 6, "text": gate, "subtext": gate_sub,
-             "size": "heading", "color": col},
-            {"kind": "rect", "id": f"o{y}", "at": [16.5, y - 0.3, 7, 2.4], "fill": "white",
-             "stroke": RED if bad else "title", "stroke_width": 2.5, "radius": 6, "text": out, "subtext": out_sub,
-             "size": "heading", "color": col},
-            {"kind": "line", "from": [2.6, y + 0.9], "to": f"g{y}"},
-            {"kind": "line", "from": f"g{y}", "to": f"o{y}", "color": RED if bad else "edge", "dashed": bad},
-        ])
+technical = {
+ "view": "technical",
+ "title": "Each row is *sealed* to the one before.",
+ "subtitle": "What a row holds, how it's hashed and appended under one lock, and what a check can catch.",
+ "why": "Anyone with a copy can check the chain: no keys, no server to trust. **SHA-256 and canonical JSON** are enough.",
+ "note": "Real rows from Auditor.run(); hashes cut to 8 hex digits.",
+ "component": {"type": "canvas", "grid": "px", "shapes": [
+   {"kind": "rect", "at": [0, 0, 560, 400], "fill": "surface", "stroke": "metal", "stroke_width": 12, "radius": 60},
+   {"kind": "rect", "at": [664, 0, 560, 400], "fill": "surface", "stroke": "metal", "stroke_width": 12, "radius": 60},
+   {"kind": "rect", "at": [500, 168, 196, 64], "radius": "pill", "fill": "none", "stroke": "metal", "stroke_width": 11},
+   T([60, 36, 470], row("6", "2026-12-14T18:02:10Z", "c-41a…", "result", "create_card", '{ title: "…" }', "c4a0e436…", "0beace86…"),
+     font="mono", size=17, color="dim", leading=1.55),
+   T([724, 36, 470], row("7", "2026-12-14T18:02:11Z", "c-9f2…", "call", "send_email", '{ to: "…", subject: "…" }', "0beace86…", "138213e7…", True),
+     font="mono", size=17, color="dim", leading=1.55),
+   {"kind": "line", "from": [262, 312], "to": [716, 286], "via": [[430, 316], [600, 288]], "curve": True, "color": "accent"},
+   T([360, 424, 520], "row 6's row_hash becomes row 7's prev_hash", font="mono", size=16, color="accent", align="center"),
+   L([0, 490], "the seal"),
+   T([0, 520, 1240], "row_hash = sha256( prev_hash + *JCS*(row − prev_hash − row_hash) )", font="mono", size=29, color="ink"),
+   T([0, 572, 1200], "JCS is RFC 8785 canonical JSON, so any language with SHA-256 can check the chain. The first row links to 64 zeros. Absent fields are left out, never null.", size=18, color="muted"),
+   L([1304, 0], "append, under one lock"),
+   T([1304, 32, 440], "*1* **lock**\n*2* **read the head**\n*3* **id = head.id + 1**\n*4* **prev_hash = head.row_hash**\n*5* **insert, unlock**",
+     font="mono", size=18, color="dim", leading=1.7),
+   T([1304, 216, 440], "pg advisory lock · BEGIN IMMEDIATE · a lock file", font="mono", size=14, color="dim"),
+   T([1304, 248, 430], "The id is drawn under the lock. Drawing it outside forked the chain in 0.1.", size=17, color="muted"),
+   L([1304, 340], "what verify catches", color="danger"),
+   T([1304, 372, 450], "**edited row** → !!content ≠ hash!!\n**deleted, moved** → !!chain broken!!\n**end cut off** → !!anchored row missing!!\n**all recomputed** → !!anchor ≠ row!!",
+     font="mono", size=16, color="dim", leading=1.65),
+   T([1304, 494, 440], "It detects. It doesn't prevent, and it signs nothing.", size=17, color="muted"),
+ ]}}
 
-    lane(1.8, "Row 7 written", "who asked, which tool, what for", "Email sent", "then row 8: outcome, time, size", False)
-    lane(6.2, "Database down", "the row can't be written", "Refused. Nothing sent.", "\"send_email refused: audit log unavailable\"", True)
-    s += [
-        {"kind": "text", "at": [6.5, 4.75, 6.5], "text": "or, on a bad day", "size": "caption", "color": "muted", "align": "center"},
-        {"kind": "text", "at": [0.8, 10.4, 23], "size": "body", "color": "muted",
-         "text": "auditTools(server, auditor) puts every tool behind this gate in one line, including tools added later."},
-    ]
-    return {"title": "No record, no call",
-            "subtitle": "The log is written before the tool runs. If it can't be, the agent gets a refusal, not an unrecorded action.",
-            "component": {"type": "canvas", "shapes": s}}
-
-
-def stores_page():
-    head = "acfa2afc"
-    s = [
-        {"kind": "rect", "at": [0.4, 0.4, 15.6, 9.6], "fill": "none", "stroke": "rule", "dashed": True, "radius": 8},
-        {"kind": "text", "at": [0.9, 0.7, 10], "text": "Your server's machine", "size": "caption", "color": "muted", "bold": True},
-        {"kind": "icon", "id": "srv", "at": [7.55, 1.4], "icon": "aws.gen.server", "size": 64, "label": "MCP server + auditTools"},
-    ]
-    stores = [("aws.gen.database", "Postgres", "many hosts"), ("aws.gen.disk", "SQLite", "one host"),
-              ("aws.gen.document", "JSONL file", "no dependencies"), ("aws.gen.json-script", "Memory", "tests")]
-    for i, (icon, name, sub) in enumerate(stores):
-        x = 1.6 + i * 3.7
-        s += [
-            {"kind": "icon", "id": f"s{i}", "at": [x, 5.0], "icon": icon, "size": 64, "label": name, "sublabel": sub},
-            {"kind": "line", "from": [8.0, 3.7], "to": [x + 0.45, 4.85], "color": "rule", "arrow": False},
-            {"kind": "text", "at": [x - 0.9, 7.25, 2.9], "text": f"head #{head}", "size": "small", "color": "accent",
-             "bold": True, "align": "center"},
-        ]
-    s += [
-        {"kind": "text", "at": [0.9, 8.9, 15], "text": "Same rows, same bytes, same hashes in every store. Export from one, verify in another.",
-         "size": "caption", "color": "muted"},
-        {"kind": "rect", "id": "anc", "at": [18.0, 1.6, 5.6, 3.0], "fill": RED_SOFT, "stroke": RED, "stroke_width": 2.5,
-         "radius": 8, "text": "Anchor", "subtext": "the head, copied off the machine on a schedule", "size": "heading", "color": RED},
-        {"kind": "line", "from": [16.0, 3.4], "to": [18.0, 3.4], "color": RED, "dashed": True},
-        {"kind": "rect", "id": "ver", "at": [18.0, 6.2, 5.6, 2.6], "fill": "soft", "radius": 8,
-         "text": "verify --against", "subtext": "catches a rewritten or truncated log", "size": "body", "color": "title"},
-        {"kind": "line", "from": "anc", "to": "ver"},
-        {"kind": "text", "at": [0.4, 10.6, 23.2], "size": "body", "color": "title",
-         "text": "Anyone who controls the store can rebuild a perfect chain. They can't rebuild the copy that left the machine."},
-    ]
-    return {"title": "One chain, any store, checked against a copy it can't touch",
-            "subtitle": "The hashing lives in the library, so the store is a detail. The anchor is what proves history wasn't rewritten.",
-            "component": {"type": "canvas", "shapes": s}}
-
-
-deck = {"title": "mcp-audit-chain", "theme": "enterprise", "size": "1920x1080",
-        "pages": [chain_page(), gate_page(), stores_page()]}
+deck = {"title": "mcp-audit-chain", "theme": "noir", "pages": [functional, hybrid, technical]}
 out = pathlib.Path(__file__).with_suffix(".json")
-out.write_text(json.dumps(deck, indent=2) + "\n")
+out.write_text(json.dumps(deck, indent=1, ensure_ascii=False) + "\n")
 print("wrote", out)
