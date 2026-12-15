@@ -15,6 +15,10 @@ call ──▶ write 'call' row ──▶ run the tool ──▶ write 'result' 
          refuse the call (the tool never ran)
 ```
 
+There is a Node package and a Python package. **Their logs are
+interchangeable**: a log written by one verifies in the other, and servers in
+both languages can append to the same log. See [Python](#python).
+
 It was built for a personal MCP server that reaches mail, money and a house.
 Once an agent can act on those, "what did it do, and who asked?" needs an
 answer that the agent can't quietly change.
@@ -83,6 +87,43 @@ const result = await auditor.run(
 
 [examples/server.ts](examples/server.ts) is a complete MCP server with every
 call audited.
+
+## Python
+
+```bash
+pip install mcp-audit-chain               # add [postgres] for psycopg
+```
+
+The Python package (3.10+) writes and verifies exactly the same chain. It works
+with the official MCP Python SDK, `MCPServer` (mcp 2.x) and `FastMCP` (mcp 1.x):
+
+```python
+from mcp.server.mcpserver import MCPServer      # mcp 1.x: from mcp.server.fastmcp import FastMCP
+from mcp_audit_chain import Auditor, audit_tools, sqlite_store
+
+server = MCPServer("my-server")
+audit_tools(server, Auditor(sqlite_store("audit.db")), caller="stdio")
+
+@server.tool()
+def echo(text: str) -> str:
+    return text
+```
+
+**The logs are interchangeable with the Node package.** Both compute the same
+hash for the same row, byte for byte, and each store uses the same schema,
+triggers, lock and file format in both languages. So:
+
+- a log written by a Node server verifies with the Python CLI, and the other
+  way round;
+- Node and Python servers can append to one SQLite database, one JSONL file or
+  one Postgres table at the same time without forking the chain;
+- `mcp-audit-chain-py` (or `python -m mcp_audit_chain`) has the same commands
+  and prints the same output as `npx mcp-audit-chain`.
+
+CI checks all three on every change, and both test suites check the same
+golden vectors ([test/vectors/chain-v1.json](test/vectors/chain-v1.json)).
+See [python/README.md](python/README.md) for the Python API and the few API
+differences.
 
 ## Stores
 
@@ -254,7 +295,14 @@ server's TimeZone since then, set it back for the check.
 npm install
 npm test                                  # unit tests and the memory, file and SQLite stores
 DATABASE_URL=postgres://... npm test      # plus Postgres (use a scratch database: it drops schema mcp_audit)
+
+cd python
+uv sync
+uv run pytest                             # the Python suite, plus the cross-language tests once `npm install` has built dist/
 ```
+
+`node test/vectors/generate.js` rewrites the golden vectors from the Node
+package. Both suites fail if either language disagrees with them.
 
 Every store runs the same conformance suite
 ([test/conformance.js](test/conformance.js)): concurrent appends in one

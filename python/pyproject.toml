@@ -1,0 +1,44 @@
+[project]
+name = "mcp-audit-chain"
+version = "0.1.0"
+description = "Tamper-evident audit log for MCP tool calls: recorded before the call runs, hash-chained (RFC 8785 + SHA-256), in Postgres, SQLite or a JSONL file. Logs are interchangeable with the Node package."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "The mcp-audit-chain authors" }]
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["mcp", "model-context-protocol", "audit", "audit-log", "hash-chain", "tamper-evident", "postgres", "sqlite", "jsonl", "rfc8785"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Topic :: Security",
+  "Topic :: System :: Logging",
+]
+
+[project.optional-dependencies]
+postgres = ["psycopg>=3.1"]
+mcp = ["mcp>=1.10"]
+
+[project.urls]
+Homepage = "https://github.com/cunicopia-dev/mcp-audit-chain"
+Repository = "https://github.com/cunicopia-dev/mcp-audit-chain"
+Changelog = "https://github.com/cunicopia-dev/mcp-audit-chain/blob/main/CHANGELOG.md"
+
+[project.scripts]
+mcp-audit-chain-py = "mcp_audit_chain.cli:entry"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "anyio>=4", "mcp>=1.10", "psycopg[binary]>=3.1"]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mcp_audit_chain"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
