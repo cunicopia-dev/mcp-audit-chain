@@ -1,5 +1,28 @@
 # Changelog
 
+## Python 0.1.0 (PyPI: mcp-audit-chain)
+
+The first Python package. It writes and verifies the same chain as the Node
+package 0.2.0, byte for byte.
+
+### Added
+
+- `python/`: the `mcp_audit_chain` package, with the chain (RFC 8785 JCS with
+  ECMAScript number formatting, SHA-256, format `v: 1`), `verify_rows`,
+  `Auditor` (`run`, `run_sync`, `deny`, fail-closed with
+  `AuditUnavailableError`) and `summarize_args`, all following the Node rules.
+- Stores: SQLite (stdlib `sqlite3`, the same schema and triggers), JSONL file
+  (the same lock-file protocol), Postgres (psycopg 3, the same migration) and
+  memory. Node and Python can append to one store at the same time.
+- `audit_tools(server, auditor, caller=...)` for `MCPServer` (mcp 2.x) and
+  `FastMCP` (mcp 1.x).
+- `anchor()` with `file_anchor` and `git_anchor`, and the
+  `mcp-audit-chain-py` CLI (`verify`, `head`, `tail`, `export`, `anchor`,
+  `sql`) with the same output as the Node CLI.
+- Golden vectors (`test/vectors/chain-v1.json`), checked by both test suites,
+  and cross-language CI: each language verifies the other's chains, and both
+  append to one SQLite file, one JSONL file and one Postgres table at once.
+
 ## 0.2.0
 
 The chain moves out of Postgres and into the library, so it no longer

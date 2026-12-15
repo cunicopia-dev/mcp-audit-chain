@@ -21,6 +21,7 @@ jobs:
         with: { node-version: "${{ matrix.node }}" }
       - run: npm ci
       # Every store runs the conformance suite; Postgres too, because DATABASE_URL is set.
+      # test/vectors.test.js checks the golden vectors the Python package checks too.
       - run: npm test
         env: { DATABASE_URL: "postgres://postgres:test@localhost:5432/postgres" }
       - name: Every Postgres test ran (none skipped)
@@ -31,3 +32,69 @@ jobs:
       - name: CLI smoke test against Postgres
         run: node bin/mcp-audit-chain.js verify --store "$DATABASE_URL"
         env: { DATABASE_URL: "postgres://postgres:test@localhost:5432/postgres" }
+
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { python: "3.10", mcp: "mcp<2" }   # FastMCP (mcp 1.x)
+          - { python: "3.12", mcp: "" }        # MCPServer (mcp 2.x, from uv.lock)
+          - { python: "3.13", mcp: "" }
+    services:
+      postgres:
+        image: postgres:18
+        env: { POSTGRES_PASSWORD: test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 20
+    defaults:
+      run: { working-directory: python }
+    env:
+      DATABASE_URL: "postgres://postgres:test@localhost:5432/postgres"
+      MCP_AUDIT_REQUIRE_PG: "1"   # a Postgres test that cannot run fails instead of skipping
+      UV_PYTHON: "${{ matrix.python }}"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - if: matrix.mcp != ''
+        run: uv pip install "${{ matrix.mcp }}"
+      # The conformance suite, the golden vectors, the stores, the CLI and audit_tools.
+      - run: uv run --no-sync pytest -p no:cacheprovider --ignore tests/test_cross_language.py
+      - name: The wheel carries the migration, and its CLI verifies a Postgres store
+        run: |
+          uv build
+          unzip -l dist/*.whl | grep -q 'mcp_audit_chain/mcp-audit.sql'
+          uvx --from "$(ls dist/*.whl)[postgres]" --with psycopg-binary mcp-audit-chain-py verify --store "$DATABASE_URL"
+
+  cross-language:
+    # Node writes, Python verifies; Python writes, Node verifies; both append to one
+    # SQLite file, one JSONL file and one Postgres table at once, and both CLIs must
+    # print the same verdict and export the same bytes.
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    services:
+      postgres:
+        image: postgres:18
+        env: { POSTGRES_PASSWORD: test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: "postgres://postgres:test@localhost:5432/postgres"
+      MCP_AUDIT_REQUIRE_PG: "1"
+      MCP_AUDIT_REQUIRE_NODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ matrix.node }}" }
+      - run: npm ci
+      - run: node --test test/vectors.test.js
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+        working-directory: python
+      - run: uv run --no-sync pytest -p no:cacheprovider -v tests/test_cross_language.py tests/test_vectors.py
+        working-directory: python

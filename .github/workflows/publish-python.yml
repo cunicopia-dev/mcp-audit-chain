@@ -1,0 +1,27 @@
+name: publish-python
+on:
+  push:
+    tags: ["py-v*.*.*"]
+permissions:
+  contents: read
+jobs:
+  pypi:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write   # PyPI Trusted Publishing (OIDC): no token
+    defaults:
+      run: { working-directory: python }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: The tag matches the package version
+        run: test "py-v$(uv version --short)" = "$GITHUB_REF_NAME"
+      - run: uv sync --locked
+      - run: uv run --no-sync pytest -p no:cacheprovider --ignore tests/test_cross_language.py
+      - run: uv build
+      # Configure the pending publisher on pypi.org first: this repository,
+      # workflow publish-python.yml, environment pypi.
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with: { packages-dir: python/dist }
